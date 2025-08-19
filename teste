@@ -1,0 +1,138 @@
+angry-birds-clone/
+│
+├── index.html
+├── style.css
+├── game.js
+└── assets/     (opcional: imagens ou sons)
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Pássaros Furiosos JS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Pássaros Furiosos JS</h1>
+  <canvas id="gameCanvas" width="800" height="400"></canvas>
+  <script src="game.js"></script>
+</body>
+</html>
+body {
+  text-align: center;
+  background-color: #d0f4f7;
+  font-family: sans-serif;
+}
+
+canvas {
+  border: 2px solid #444;
+  background-color: #aaddaa;
+}
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Bird
+let bird = {
+  x: 150,
+  y: 300,
+  radius: 15,
+  color: 'red',
+  isDragging: false,
+  vx: 0,
+  vy: 0,
+  launched: false,
+};
+
+// Gravity
+const gravity = 0.5;
+const friction = 0.99;
+
+// Target Block
+let block = {
+  x: 600,
+  y: 330,
+  width: 40,
+  height: 70,
+  color: 'brown',
+  hit: false,
+};
+
+// Mouse events
+canvas.addEventListener('mousedown', (e) => {
+  const dx = e.offsetX - bird.x;
+  const dy = e.offsetY - bird.y;
+  if (Math.sqrt(dx * dx + dy * dy) < bird.radius) {
+    bird.isDragging = true;
+    bird.launched = false;
+    bird.vx = 0;
+    bird.vy = 0;
+  }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (bird.isDragging) {
+    bird.x = e.offsetX;
+    bird.y = e.offsetY;
+  }
+});
+
+canvas.addEventListener('mouseup', (e) => {
+  if (bird.isDragging) {
+    bird.isDragging = false;
+    bird.vx = (150 - bird.x) * 0.2;
+    bird.vy = (300 - bird.y) * 0.2;
+    bird.launched = true;
+  }
+});
+
+function drawBird() {
+  ctx.beginPath();
+  ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+  ctx.fillStyle = bird.color;
+  ctx.fill();
+  ctx.closePath();
+}
+
+function drawBlock() {
+  if (!block.hit) {
+    ctx.fillStyle = block.color;
+    ctx.fillRect(block.x, block.y, block.width, block.height);
+  }
+}
+
+function checkCollision() {
+  if (
+    bird.x + bird.radius > block.x &&
+    bird.x - bird.radius < block.x + block.width &&
+    bird.y + bird.radius > block.y &&
+    bird.y - bird.radius < block.y + block.height
+  ) {
+    block.hit = true;
+  }
+}
+
+function update() {
+  if (bird.launched && !bird.isDragging) {
+    bird.vy += gravity;
+    bird.vx *= friction;
+    bird.vy *= friction;
+
+    bird.x += bird.vx;
+    bird.y += bird.vy;
+  }
+
+  checkCollision();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBird();
+  drawBlock();
+}
+
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
